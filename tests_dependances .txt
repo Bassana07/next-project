@@ -1,0 +1,81 @@
+################## Dependances pour les tests ######################
+
+# Unitaires + composants
+npm install --save-dev jest @types/jest ts-jest \
+  @testing-library/react @testing-library/jest-dom \
+  @testing-library/user-event
+
+# API (mock req/res)
+npm install --save-dev node-mocks-http supertest
+
+# E2E (Playwright)
+npm install --save-dev @playwright/test
+npx playwright install   # télécharge Chromium, Firefox, WebKit
+
+# Config jest.config.js
+
+const nextJest = require("next/jest");
+
+const createJestConfig = nextJest({
+  dir: "./", // chemin racine de ton projet
+});
+
+const customJestConfig = {
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  testEnvironment: "jsdom", // pour React
+  moduleNameMapper: {
+    "^@/(.*)$": "<rootDir>/$1", // pour les imports absolus
+  },
+};
+
+module.exports = createJestConfig(customJestConfig);
+
+# Config jest.setup.ts
+
+import "@testing-library/jest-dom";
+
+# Config playwright.config.ts
+
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./__tests__/e2e",
+  timeout: 30 * 1000,
+  use: {
+    baseURL: "http://localhost:3000", // ton app Next.js
+    headless: true,
+  },
+  webServer: {
+    command: "npm run dev", // ou "npm run start" pour la prod buildée
+    port: 3000,
+    reuseExistingServer: !process.env.CI,
+  },
+});
+
+
+# Config script package.json
+
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "jest --passWithNoTests",
+    "test:watch": "jest --watch",
+    "test:e2e": "playwright test"
+  }
+}
+
+############ Comment faire les tests ###########
+
+# Unitaires + composants + API, garantir que chaque pièce individuelle fonctionne correctement, sans navigateur, sans base de données réelle, sans serveur.
+
+npm test
+
+# E2E (End-To-End) avec Playwright, valider que le parcours utilisateur fonctionne réellement.
+
+npm run test:e2e
+
+# UI interactive (debug Playwright), faciliter l’écriture, le suivi et le debug des tests E2E.
+
+npx playwright test --ui
